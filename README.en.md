@@ -25,7 +25,7 @@ All secrets in the code (Firebase Auth Secret, WiFi credentials, Google Maps API
 
 | Item | Details |
 |---|---|
-| **Period** | 2024 Fall semester (presentation date: 2024-09-24) |
+| **Period** | First 4 weeks of the 2024 Fall semester (2024-08-26 – 09-24, presented 09-24) · a reverse-engineering assignment that rebuilt a senior team's project |
 | **Affiliation** | Dept. of Medical IT Engineering, Konyang University |
 | **Course** | Design and Project Fundamentals II (reverse-engineering final presentation) |
 | **Advisors** | Professors ◯◯◯ · ◯◯◯ |
@@ -198,7 +198,7 @@ src/android/app/src/main/java/com/example/project01/
 
 ### 2) Code that did not change by a single byte across 5 snapshots
 
-The `docs/_archive/iterations/` folder in this repo preserves 5 stages of code snapshots from the semester. Some of the files I owned are **bit-identical across all 5 snapshots** — written once early in the semester and never needing another touch:
+The `docs/_archive/iterations/` folder in this repo preserves 5 stages of code snapshots from those 4 weeks. Some of the files I owned are **bit-identical across all 5 snapshots** — written once early in the semester and never needing another touch:
 
 | File | p00 | p01 | p02 | p03 | p04 | Result |
 |---|---|---|---|---|---|---|
@@ -267,7 +267,7 @@ boardingStatusTextView.setText(boarding ? "탑승" : "미탑승");
 
 ![Gantt Chart](assets/architecture/gantt_chart.png)
 
-Semester Gantt chart. Within a single semester we completed the 3-tier system of **hardware (RFID + ESP8266) + mobile (Android 3-role) + cloud (Firebase + Maps)**.
+Gantt chart for the 4 weeks. Analyzing a senior team's project, within 4 weeks we rebuilt the 3-tier system of **hardware (RFID + ESP8266) + mobile (Android 3-role) + cloud (Firebase + Maps)**.
 
 ---
 
@@ -397,7 +397,7 @@ Materials cited by this project:
 
 We took the real safety problem of children trapped in school buses and explored the hypothesis: *"can it be solved by tracking boarding and alighting precisely with RFID tags?"*
 
-The traces of our 4-person team building across 5 PCs over one semester remain intact in the time-series archive at [`docs/_archive/iterations/`](docs/_archive/iterations/), and I even switched my own PC once mid-semester (`neo62` → `Tkkim`). The other teammates each built the same codebase on their own PCs, and those traces were embedded in the `local.properties` of the 5 snapshot stages (now sanitized for security — teammates' PCs other than mine are preserved only as `<PC_X>` mapping information).
+The traces of our 4-person team building across 5 PCs over those 4 weeks remain intact in the time-series archive at [`docs/_archive/iterations/`](docs/_archive/iterations/), and I even switched my own PC once mid-semester (`neo62` → `Tkkim`). The other teammates each built the same codebase on their own PCs, and those traces were embedded in the `local.properties` of the 5 snapshot stages (now sanitized for security — teammates' PCs other than mine are preserved only as `<PC_X>` mapping information).
 
 Within that, I was the main owner of the **Android backend logic** — the login, main, and trip-start screens for the three roles of parent / teacher / driver — while the UI, maps, and Firebase integration were built together with the team. That the `MainActivity.java` I wrote at the start of the semester went through 5 snapshots **without a single byte changing** is a small point of pride, but the `PartentsMapActivity` typo that went uncaught until just before the presentation, still sitting inside project03 in the same manifest, is a trace of the same semester too.
 
