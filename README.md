@@ -25,7 +25,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| **시기** | 2024학년도 2학기 (발표일: 2024-09-24) |
+| **시기** | 2024학년도 2학기 앞 4주 (2024.08.26 ~ 09.24 발표) · 선배 프로젝트를 분석해 다시 만든 역설계 과제 |
 | **소속** | 건양대학교 의료IT공학과 |
 | **과목** | 설계 및 프로젝트 기본 II (역설계 최종발표) |
 | **지도교수** | ◯◯◯ · ◯◯◯ 교수님 |
@@ -197,7 +197,7 @@ src/android/app/src/main/java/com/example/project01/
 
 ### 2) 5 스냅샷 동안 단 한 바이트도 바뀌지 않은 코드
 
-본 레포의 `docs/_archive/iterations/` 폴더에는 한 학기 동안의 5 단계 코드 스냅샷이 보존되어 있습니다. 본인이 메인 담당한 파일 중 일부는 **5 스냅샷 모두 비트 동일** — 학기 초 한 번 작성한 후 끝까지 손댈 필요가 없었습니다:
+본 레포의 `docs/_archive/iterations/` 폴더에는 4주 동안의 5 단계 코드 스냅샷이 보존되어 있습니다. 본인이 메인 담당한 파일 중 일부는 **5 스냅샷 모두 비트 동일** — 학기 초 한 번 작성한 후 끝까지 손댈 필요가 없었습니다:
 
 | 파일 | p00 | p01 | p02 | p03 | p04 | 결과 |
 |---|---|---|---|---|---|---|
@@ -264,7 +264,7 @@ boardingStatusTextView.setText(boarding ? "탑승" : "미탑승");
 
 ![Gantt Chart](assets/architecture/gantt_chart.png)
 
-학기 일정 간트차트. 한 학기 안에 **하드웨어 (RFID + ESP8266) + 모바일 (Android 3-role) + 클라우드 (Firebase + Maps)** 의 3-tier 시스템을 완성했습니다.
+4주 일정 간트차트. 선배 프로젝트를 분석해 4주 안에 **하드웨어 (RFID + ESP8266) + 모바일 (Android 3-role) + 클라우드 (Firebase + Maps)** 의 3-tier 시스템을 다시 만들었습니다.
 
 ---
 
@@ -394,7 +394,7 @@ src/android/app/src/google-services (3).json.example
 
 어린이 통학버스 갇힘 사고라는 실제 안전 문제를, *"RFID 태그로 승하차를 정확히 추적하면 풀 수 있을까"* 라는 가설로 풀어보았습니다.
 
-한 학기 동안 팀 4 명이 5 PC 를 돌아가며 빌드한 흔적이 [`docs/_archive/iterations/`](docs/_archive/iterations/) 의 시계열 archive 에 그대로 남아 있고, 본인 PC 도 학기 중 한 번 교체했습니다 (`neo62` → `Tkkim`). 다른 팀원들도 각자의 PC 에서 같은 코드 베이스를 빌드했고, 그 흔적이 5 단계 스냅샷의 `local.properties` 에 박혀 있었습니다 (현재는 보안 정리되어 본인 외 팀원 PC 는 `<PC_X>` 형태의 매핑 정보로만 보존).
+4주 동안 팀 4 명이 5 PC 를 돌아가며 빌드한 흔적이 [`docs/_archive/iterations/`](docs/_archive/iterations/) 의 시계열 archive 에 그대로 남아 있고, 본인 PC 도 학기 중 한 번 교체했습니다 (`neo62` → `Tkkim`). 다른 팀원들도 각자의 PC 에서 같은 코드 베이스를 빌드했고, 그 흔적이 5 단계 스냅샷의 `local.properties` 에 박혀 있었습니다 (현재는 보안 정리되어 본인 외 팀원 PC 는 `<PC_X>` 형태의 매핑 정보로만 보존).
 
 본인은 그 중 **Android 백엔드 로직** — 부모 / 선생님 / 운전자 3 역할의 로그인·메인·운영 시작 화면을 메인 담당했고, UI 와 지도, Firebase 연동은 팀과 함께 만들었습니다. 학기 초에 처음 쓴 `MainActivity.java` 가 5 스냅샷을 거치면서 **단 한 바이트도 바뀌지 않은 것** 이 작은 자부심이지만, 같은 manifest 에서 발표 직전까지 catch 되지 못한 `PartentsMapActivity` 타이포가 project03 안에 남아 있는 것도 같은 학기의 흔적입니다.
 
