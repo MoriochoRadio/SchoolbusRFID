@@ -195,17 +195,9 @@ src/android/app/src/main/java/com/example/project01/
 
 **공동 담당** (팀과 함께 작업): 모든 layout XML, `MapActivity.java` / `ParentsMapActivity.java` (지도), Firebase 초기 연동 설정.
 
-### 2) 5 스냅샷 동안 단 한 바이트도 바뀌지 않은 코드
+### 2) 학기 중 키워 간 화면
 
-본 레포의 `docs/_archive/iterations/` 폴더에는 4주 동안의 5 단계 코드 스냅샷이 보존되어 있습니다. 본인이 메인 담당한 파일 중 일부는 **5 스냅샷 모두 비트 동일** — 학기 초 한 번 작성한 후 끝까지 손댈 필요가 없었습니다:
-
-| 파일 | p00 | p01 | p02 | p03 | p04 | 결과 |
-|---|---|---|---|---|---|---|
-| **MainActivity.java** | 1670 B | = | = | = | = | ★ **5 스냅샷 모두 비트 동일** (`68ce8336`) |
-| activity_driver_join.java | 3015 B | = | = | = | = | 5 모두 동일 |
-| activity_teacher_join.java | 3027 B | = | = | = | = | 5 모두 동일 |
-
-반면 본인이 점진 성장시킨 파일들:
+본 레포의 `docs/_archive/iterations/` 폴더에는 4주 동안의 5 단계 코드 스냅샷이 보존되어 있습니다. 본인이 처음 뼈대에서 키워 간 화면:
 
 | 파일 | p00 (초기) | p01 → p04 (성장) |
 |---|---|---|
@@ -219,7 +211,7 @@ src/android/app/src/main/java/com/example/project01/
 본인이 메인 담당한 파일들에는 한국어 주석이 풍부합니다 (`OperationStartActivity.java` 만 20 개). 도메인 의미를 직접 풀어 쓴 흔적:
 
 ```java
-// MainActivity.java — 3 role 분기 (5 스냅샷 모두 동일한 코드)
+// MainActivity.java — 3 role 분기
 // 부모님
 // 선생님
 // 운전자
@@ -277,90 +269,6 @@ boardingStatusTextView.setText(boarding ? "탑승" : "미탑승");
 
 ---
 
-## ✍️ 본인 톤이 살아있는 코드
-
-이 레포의 코드는 *완성된 결과 코드* 가 아니라 *학부 2학년 학생들이 처음 RFID 하드웨어 + Firebase + 멀티 디바이스 앱을 만지며 남긴 흔적* 그대로입니다. 일부러 다듬지 않은 것들:
-
-### 1) 학기 초 첫 라이브러리 이름 타이포
-
-```cpp
-// src/firmware/_archive/RFID.ino:12
-#include <MFRC552.h>    // ← 정확한 라이브러리는 MFRC522
-```
-
-학기 초 첫 RFID 스파이크에서 라이브러리 이름 한 글자를 잘못 적었던 흔적 (`MFRC522` ↔ `MFRC552`). 후속 `.ino` 들에서는 정정되었고, 이 파일은 학습 진정성의 증거로 그대로 보존했습니다.
-
-### 2) `*****설정필요*****` 자리표시자
-
-```cpp
-// src/firmware/_archive/Firebase_WIFI.ino:14-17
-#define FIREBASE_HOST "*********설정필요*********"
-#define FIREBASE_AUTH "*********설정필요*********"
-#define WIFI_SSID     "*********설정필요*********"
-#define WIFI_PASSWORD "*********설정필요*********"
-```
-
-Firebase 통합 가이드를 만들면서 본인이 *"여기 채워야 함"* 을 잊지 않으려고 박아둔 자리표시자. 후속 `.ino` 들이 실제 값을 채워 넣으며 발전했습니다.
-
-### 3) 시연용 더미값 `alightingCount = 6`
-
-```java
-// src/android/app/src/main/java/com/example/project01/OperationStartActivity.java:122-124
-btnReset.setOnClickListener(new View.OnClickListener() {
-    @Override
-    public void onClick(View view) {
-        // 현재 값 초기화
-        boardingCount = 0;
-        alightingCount = 6;   // ← 왜 6인지 코드에 설명 없음 (시연용 더미 추정)
-        ...
-```
-
-리셋 버튼을 누르면 `alightingCount = 6` 으로 초기화되는데 *왜 6인지* 코드에 설명이 없습니다. 발표 시연 시 *"잠시 전 정리 안 한 상태"* 처럼 보이게 하려고 임의로 박았던 더미값으로 추정 — 학부생의 정직한 시연 흔적.
-
-### 4) 만들었지만 한 줄도 안 쓴 빈 파일
-
-```
-src/android/app/src/main/java/com/example/project01/activity_join_login.java   (0 bytes)
-```
-
-5 스냅샷 모두 동일한 `d41d8cd9` MD5 (= empty file). 학기 초 명명만 결정하고 흐름이 바뀌면서 비어둔 흔적.
-
-### 5) 발표 직전 catch & fix 한 타이포
-
-`docs/_archive/iterations/project03.zip` 안 manifest 에서 발견되는 타이포:
-
-```xml
-<!-- project03.zip 안 -->
-<activity android:name=".PartentsMapActivity" ... />
-                       ^^^^^^^^ ← Partents (sic)
-
-<!-- project04 (= src/android/) 에서 정정됨 -->
-<activity android:name=".ParentsMapActivity" ... />
-```
-
-발표 직전 누군가 catch & fix 했습니다. 정정한 사람이 본인이었는지 다른 팀원이었는지 명확히 기억나진 않지만 — *시계열 archive 가 정정 자체를 박제해 보여줍니다*. 시계열의 가치는 결과만 보존하는 게 아니라 *결과로 가는 과정* 을 보존하는 데 있습니다.
-
-### 6) 같은 줄을 두 번 적은 manifest
-
-```xml
-<!-- src/android/app/src/main/AndroidManifest.xml:18-23 -->
-<activity android:name=".ParentsMapActivity" android:exported="false" />
-<activity android:name=".ParentsMapActivity" android:exported="false" /> <!-- MapActivity 등록 -->
-```
-
-위 5) 의 타이포를 정정했지만 줄 자체를 지우지 못해 같은 activity 가 두 번 등록되어 있습니다. 두 번째 등록의 주석 (`<!-- MapActivity 등록 -->`) 이 *"원래 다른 이름을 넣으려 했던 자리"* 였음을 보여줍니다. 막판 코드 통합의 흔적.
-
-### 7) Firebase 콘솔에서 여러 번 다운로드한 흔적
-
-```
-src/android/app/src/google-services (3).json.example
-                                  ^^^ ← Firebase 콘솔에서 3번째 다운로드한 사본
-```
-
-파일명 자체가 학습 흔적 — Firebase 콘솔에서 `google-services.json` 다운로드 ↔ 드래그를 여러 번 반복하면서 ` (3)` 접미사가 그대로 남은 사본을 src/ 폴더에 끌어다 놓은 자국.
-
----
-
 ## 📂 자료실
 
 | 자료 | 경로 | 비고 |
@@ -394,9 +302,9 @@ src/android/app/src/google-services (3).json.example
 
 어린이 통학버스 갇힘 사고라는 실제 안전 문제를, *"RFID 태그로 승하차를 정확히 추적하면 풀 수 있을까"* 라는 가설로 풀어보았습니다.
 
-4주 동안 팀 4 명이 5 PC 를 돌아가며 빌드한 흔적이 [`docs/_archive/iterations/`](docs/_archive/iterations/) 의 시계열 archive 에 그대로 남아 있고, 본인 PC 도 학기 중 한 번 교체했습니다 (`neo62` → `Tkkim`). 다른 팀원들도 각자의 PC 에서 같은 코드 베이스를 빌드했고, 그 흔적이 5 단계 스냅샷의 `local.properties` 에 박혀 있었습니다 (현재는 보안 정리되어 본인 외 팀원 PC 는 `<PC_X>` 형태의 매핑 정보로만 보존).
+4주 동안 팀 4 명이 5 PC 를 돌아가며 빌드한 흔적이 [`docs/_archive/iterations/`](docs/_archive/iterations/) 의 시계열 archive 에 그대로 남아 있습니다. 팀원들은 각자의 PC 에서 같은 코드 베이스를 빌드했고, 그 흔적이 5 단계 스냅샷의 `local.properties` 에 박혀 있었습니다 (현재는 보안 정리되어 본인 외 팀원 PC 는 `<PC_X>` 형태의 매핑 정보로만 보존).
 
-본인은 그 중 **Android 백엔드 로직** — 부모 / 선생님 / 운전자 3 역할의 로그인·메인·운영 시작 화면을 메인 담당했고, UI 와 지도, Firebase 연동은 팀과 함께 만들었습니다. 학기 초에 처음 쓴 `MainActivity.java` 가 5 스냅샷을 거치면서 **단 한 바이트도 바뀌지 않은 것** 이 작은 자부심이지만, 같은 manifest 에서 발표 직전까지 catch 되지 못한 `PartentsMapActivity` 타이포가 project03 안에 남아 있는 것도 같은 학기의 흔적입니다.
+본인은 그 중 **Android 백엔드 로직** — 부모 / 선생님 / 운전자 3 역할의 로그인·메인·운영 시작 화면을 메인 담당했고, UI 와 지도, Firebase 연동은 팀과 함께 만들었습니다.
 
 [`MedQueue`](https://github.com/MoriochoRadio/MedQueue) (2024-1 학기, *환자 대기 모니터링*) 에서 익힌 Firebase 실시간 동기화 패턴이 본 프로젝트의 *"태그 → 카운트 → 부모 알림"* 흐름의 기반이 되었습니다. 학습 단계에서는 [`study-windows-programming/022_FireBase`](https://github.com/MoriochoRadio/study-windows-programming) 에서 학생 정보 CRUD 만 만져봤던 것이, MedQueue 에서 *"실시간 환자 대기열"* 로 확장되었고, SchoolbusRFID 에서 *"실시간 어린이 안전 모니터링"* 으로 한 번 더 확장된 흐름입니다.
 

@@ -196,17 +196,9 @@ src/android/app/src/main/java/com/example/project01/
 
 **Shared work** (done together with the team): all layout XML, `MapActivity.java` / `ParentsMapActivity.java` (maps), initial Firebase integration setup.
 
-### 2) Code that did not change by a single byte across 5 snapshots
+### 2) Screens I grew over the semester
 
-The `docs/_archive/iterations/` folder in this repo preserves 5 stages of code snapshots from those 4 weeks. Some of the files I owned are **bit-identical across all 5 snapshots** — written once early in the semester and never needing another touch:
-
-| File | p00 | p01 | p02 | p03 | p04 | Result |
-|---|---|---|---|---|---|---|
-| **MainActivity.java** | 1670 B | = | = | = | = | ★ **Bit-identical across all 5 snapshots** (`68ce8336`) |
-| activity_driver_join.java | 3015 B | = | = | = | = | Identical across all 5 |
-| activity_teacher_join.java | 3027 B | = | = | = | = | Identical across all 5 |
-
-In contrast, the files I grew incrementally:
+The `docs/_archive/iterations/` folder in this repo preserves 5 stages of code snapshots from those 4 weeks. The screens I grew from an initial stub:
 
 | File | p00 (initial) | p01 → p04 (growth) |
 |---|---|---|
@@ -220,7 +212,7 @@ In contrast, the files I grew incrementally:
 The files I owned are rich in Korean comments (`OperationStartActivity.java` alone has 20). Traces of spelling out the domain meaning in my own words (comments translated to English below):
 
 ```java
-// MainActivity.java — 3-role branching (identical code across all 5 snapshots)
+// MainActivity.java — 3-role branching
 // Parent
 // Teacher
 // Driver
@@ -280,90 +272,6 @@ Gantt chart for the 4 weeks. Analyzing a senior team's project, within 4 weeks w
 
 ---
 
-## ✍️ Code That Keeps My Own Voice
-
-The code in this repo is not a *polished final product* — it is the raw trail left by *undergraduate sophomores touching RFID hardware + Firebase + a multi-device app for the first time*. Things deliberately left unpolished:
-
-### 1) The first library-name typo from early in the semester
-
-```cpp
-// src/firmware/_archive/RFID.ino:12
-#include <MFRC552.h>    // ← the correct library is MFRC522
-```
-
-A trace of misspelling one character of the library name in the first RFID spike early in the semester (`MFRC522` ↔ `MFRC552`). Subsequent `.ino` files corrected it, and this file was preserved as evidence of learning authenticity.
-
-### 2) The `*****설정필요*****` ("configuration needed") placeholders
-
-```cpp
-// src/firmware/_archive/Firebase_WIFI.ino:14-17
-#define FIREBASE_HOST "*********설정필요*********"
-#define FIREBASE_AUTH "*********설정필요*********"
-#define WIFI_SSID     "*********설정필요*********"
-#define WIFI_PASSWORD "*********설정필요*********"
-```
-
-Placeholders I embedded while making the Firebase integration guide so I would not forget *"this needs filling in"* (the Korean string `설정필요` means "configuration needed"). Subsequent `.ino` files evolved by filling in the actual values.
-
-### 3) The demo dummy value `alightingCount = 6`
-
-```java
-// src/android/app/src/main/java/com/example/project01/OperationStartActivity.java:122-124
-btnReset.setOnClickListener(new View.OnClickListener() {
-    @Override
-    public void onClick(View view) {
-        // Reset the current values
-        boardingCount = 0;
-        alightingCount = 6;   // ← no explanation in the code for why 6 (presumed demo dummy)
-        ...
-```
-
-Pressing the reset button initializes `alightingCount = 6`, and the code has no explanation for *why 6*. Presumably a dummy value planted arbitrarily to make the presentation demo look like *"a state not yet cleaned up from a moment ago"* — an honest undergraduate demo trace.
-
-### 4) The empty file created but never used
-
-```
-src/android/app/src/main/java/com/example/project01/activity_join_login.java   (0 bytes)
-```
-
-The same `d41d8cd9` MD5 (= empty file) across all 5 snapshots. A trace of deciding only on the name early in the semester and leaving it empty as the flow changed.
-
-### 5) The typo caught and fixed just before the presentation
-
-A typo found in the manifest inside `docs/_archive/iterations/project03.zip`:
-
-```xml
-<!-- inside project03.zip -->
-<activity android:name=".PartentsMapActivity" ... />
-                       ^^^^^^^^ ← Partents (sic)
-
-<!-- corrected in project04 (= src/android/) -->
-<activity android:name=".ParentsMapActivity" ... />
-```
-
-Someone caught and fixed it just before the presentation. I do not clearly remember whether it was me or another teammate who corrected it — but *the time-series archive preserves the correction itself*. The value of a time series lies not in preserving only the result, but in preserving *the path to the result*.
-
-### 6) The manifest with the same line written twice
-
-```xml
-<!-- src/android/app/src/main/AndroidManifest.xml:18-23 -->
-<activity android:name=".ParentsMapActivity" android:exported="false" />
-<activity android:name=".ParentsMapActivity" android:exported="false" /> <!-- MapActivity 등록 -->
-```
-
-The typo from 5) above was corrected, but the line itself was never deleted, so the same activity is registered twice. The comment on the second registration (`<!-- MapActivity 등록 -->`, "MapActivity registration") shows it was *"a slot originally meant for a different name."* A trace of last-minute code integration.
-
-### 7) Traces of downloading from the Firebase console multiple times
-
-```
-src/android/app/src/google-services (3).json.example
-                                  ^^^ ← the 3rd copy downloaded from the Firebase console
-```
-
-The filename itself is a learning trace — a mark left by repeatedly downloading and dragging `google-services.json` from the Firebase console, with the ` (3)` suffix still attached when the copy was dropped into the src/ folder.
-
----
-
 ## 📂 Archive
 
 | Material | Path | Notes |
@@ -397,9 +305,9 @@ Materials cited by this project:
 
 We took the real safety problem of children trapped in school buses and explored the hypothesis: *"can it be solved by tracking boarding and alighting precisely with RFID tags?"*
 
-The traces of our 4-person team building across 5 PCs over those 4 weeks remain intact in the time-series archive at [`docs/_archive/iterations/`](docs/_archive/iterations/), and I even switched my own PC once mid-semester (`neo62` → `Tkkim`). The other teammates each built the same codebase on their own PCs, and those traces were embedded in the `local.properties` of the 5 snapshot stages (now sanitized for security — teammates' PCs other than mine are preserved only as `<PC_X>` mapping information).
+The traces of our 4-person team building across 5 PCs over those 4 weeks remain intact in the time-series archive at [`docs/_archive/iterations/`](docs/_archive/iterations/). Teammates each built the same codebase on their own PCs, and those traces were embedded in the `local.properties` of the 5 snapshot stages (now sanitized for security — teammates' PCs other than mine are preserved only as `<PC_X>` mapping information).
 
-Within that, I was the main owner of the **Android backend logic** — the login, main, and trip-start screens for the three roles of parent / teacher / driver — while the UI, maps, and Firebase integration were built together with the team. That the `MainActivity.java` I wrote at the start of the semester went through 5 snapshots **without a single byte changing** is a small point of pride, but the `PartentsMapActivity` typo that went uncaught until just before the presentation, still sitting inside project03 in the same manifest, is a trace of the same semester too.
+Within that, I was the main owner of the **Android backend logic** — the login, main, and trip-start screens for the three roles of parent / teacher / driver — while the UI, maps, and Firebase integration were built together with the team.
 
 The Firebase real-time synchronization pattern learned in [`MedQueue`](https://github.com/MoriochoRadio/MedQueue) (2024 Spring semester, *patient queue monitoring*) became the foundation of this project's *"tag → count → parent notification"* flow. At the learning stage I had only touched student-info CRUD in [`study-windows-programming/022_FireBase`](https://github.com/MoriochoRadio/study-windows-programming); that expanded into a *"real-time patient queue"* in MedQueue, and expanded once more into *"real-time child safety monitoring"* in SchoolbusRFID.
 
