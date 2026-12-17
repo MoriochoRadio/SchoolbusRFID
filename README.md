@@ -1,338 +1,140 @@
-# SchoolbusRFID — 위치 기반 어린이 하차 태그 애플리케이션
+<img src="docs/readme/banner.png" width="100%" alt="SchoolbusRFID — 어린이 통학버스 하차 확인 앱. 승하차 실시간 집계, 남은 아이 확인 창, 세 역할 앱을 4주에 다시 만듦">
 
-🇰🇷 한국어 · 🇬🇧 [English](README.en.md)
+<div align="center">
 
-> 어린이 통학버스의 갇힘 사고를 *"RFID 태그로 승하차를 정확히 추적하고 학부모·선생님·운전자가 실시간으로 통학 정보를 공유"* 하는 시스템으로 풀어보려 한 학부 팀 프로젝트입니다. 2024-2 학기 의료IT공학과 *"설계 및 프로젝트 기본 II"* (역설계 최종발표) 에서 4 인 팀으로 진행한 첫 **하드웨어 + 모바일 + 클라우드 3-tier 풀스택** 시도입니다.
+![Java](https://img.shields.io/badge/Java-007396?logo=openjdk&logoColor=white) ![Android](https://img.shields.io/badge/Android-34A853?logo=android&logoColor=white) ![ESP8266](https://img.shields.io/badge/ESP8266_·_RFID-00979D?logo=arduino&logoColor=white) ![Firebase](https://img.shields.io/badge/Firebase-Realtime_DB-DD2C00?logo=firebase&logoColor=white) ![Google Maps](https://img.shields.io/badge/Google_Maps-4285F4?logo=googlemaps&logoColor=white)
 
-![Status](https://img.shields.io/badge/status-preserved-blue) ![Year](https://img.shields.io/badge/year-2024--2-blue) ![Platform](https://img.shields.io/badge/platform-Android%20%2B%20ESP8266-success) ![Stack](https://img.shields.io/badge/Android%20Native-Java-orange) ![Backend](https://img.shields.io/badge/Firebase-Realtime%20DB%20%2B%20Maps-yellow) ![Hardware](https://img.shields.io/badge/RFID-MFRC522-red)
+**한국어** | [English](README.en.md)
 
----
+</div>
 
-## ⚠ 빌드 상태에 관하여
+> [!IMPORTANT]
+> 학부 수업 팀 과제입니다. 선배 팀의 결과물을 분석해 4주 안에 다시 만드는 과제였고, 2024년 9월 발표 시점의 코드를 그대로 보관한 저장소입니다.
 
-본 레포는 **2024년 9월 시연 시점의 코드를 그대로 보존**합니다. [MedQueue](https://github.com/MoriochoRadio/MedQueue) (Xamarin 지원 종료로 빌드 불가) 와 달리, SchoolbusRFID 는 2024년 신규 스택 (Gradle 8.7, AGP 8.6.0, compileSdk 34, Firebase 21.x) 으로 작성되어 작성 시점에는 빌드 가능했습니다.
+## 한눈에 보기
 
-다만 향후 빌드 가능성은 다음 이유로 변할 수 있습니다:
-- Firebase 의존성 22+ 마이그레이션 권장
-- Google Play Services / Android SDK 의 deprecation 정책
-- `compileSdk 34` 가 더 이상 최신이 아니게 되는 시점
+<table>
+<tr><th width="110" align="left">기획 의도</th><td>RFID 태그로 통학버스 승하차를 확인해 차 안에 남는 아이가 없게 하자</td></tr>
+<tr><th align="left">기간 · 인원</th><td>2024.08.26 ~ 09.24 (4주) · 4인 팀 · 건양대학교 의료IT공학과 설계및프로젝트기본Ⅱ</td></tr>
+<tr><th align="left">기술</th><td>Java(Android) · ESP8266 · RFID 리더(MFRC522) · Firebase Realtime Database · Google Maps</td></tr>
+<tr><th align="left">내 역할</th><td><b>ENG — Android 앱 동작 로직 (세 역할 로그인 · 가입 · 메인) · 승하차 인원 실시간 집계 · 운행 종료 때 남은 아이 확인 창</b></td></tr>
+<tr><th align="left">주요 결과</th><td>카드를 찍으면 <b>선생님 화면의 탑승 · 하차 수가 바로 바뀌는 앱</b>을 4주에 완성하고 시연 영상으로 남김<br>운행을 끝낼 때 <b>탑승자가 남아 있으면 확인 창</b>이 뜸</td></tr>
+</table>
 
-코드 안의 모든 시크릿 (Firebase Auth Secret, WiFi 자격증명, Google Maps API 키, `google-services.json`) 은 마스킹된 더미로 치환되었으며, 원본 자격증명은 Firebase 콘솔에서 회수·무력화되었습니다. 직접 빌드해보려면 [`src/android/`](src/android/) 의 `google-services.json.example`, `AndroidManifest.xml` 의 Maps 키 자리, `src/firmware/*.ino` 의 WiFi/Firebase 자리를 본인 환경 값으로 채워 넣어야 합니다.
+<p align="center">
+<a href="#1-왜-만들었나">왜 만들었나</a> ·
+<a href="#2-무엇을-하나">무엇을 하나</a> ·
+<a href="#3-어떻게-만들었나">어떻게 만들었나</a> ·
+<a href="#4-결과와-한계">결과와 한계</a> ·
+<a href="#5-리뷰">리뷰</a> ·
+<a href="#코드와-실행">코드와 실행</a>
+</p>
 
----
+## 1. 왜 만들었나
 
-## 📚 프로젝트 컨텍스트
+동승보호자가 있는 통학버스에서도 아이가 차 안에 갇히는 사고가 되풀이됩니다(대전일보, 2022.08.11). 체온에 예민한 어린이에게는 짧은 시간도 위험합니다.
 
-| 항목 | 내용 |
-|---|---|
-| **시기** | 2024학년도 2학기 앞 4주 (2024.08.26 ~ 09.24 발표) · 선배 프로젝트를 분석해 다시 만든 역설계 과제 |
-| **소속** | 건양대학교 의료IT공학과 |
-| **과목** | 설계 및 프로젝트 기본 II (역설계 최종발표) |
-| **지도교수** | ◯◯◯ · ◯◯◯ 교수님 |
-| **팀** | 2조 (4인) — PM ◯◯◯ · 제작 ◯◯◯ · ENG **김태경 (본인)** · ENG ◯◯◯ |
-| **본인 (KimTaeKyoung) 역할** | **ENG — Android 앱 백엔드 로직 메인 담당** + 발표 PPT 보조 |
-| **본인 메인 담당** | `MainActivity` / `activity_driver_*` / `activity_teacher_*` / `activity_parent_*` / `OperationStartActivity` / `ParentsActivity` 의 백엔드(동작) 로직 |
-| **공동 담당** | UI / 레이아웃 XML / `MapActivity` / `ParentsMapActivity` / Firebase 연동 |
-
----
-
-## ❓ 문제 정의
-
-> *"안전벨·동승보호자 있었는데… 3세 아이 통학버스에 한 시간 갇혀"*
-> — 대전일보, 2022.08.11
-
-![Problem](assets/screenshots/problem_news.png)
-
-매년 통학버스 갇힘 사고가 반복됩니다. PPT 슬라이드의 문제 분석을 그대로 옮기면:
-
-![Problem - Why](assets/screenshots/problem_why.png)
-
-1. **다양한 법률을 기반으로 관리하고 있지만 소홀한 체계로 반복적으로 발생**
-2. **어른에게도 위험한 갇힘 사고는 체온에 예민한 어린이에게 더욱 위험**
-3. **버스 속 산소 부족, 여름철 질식사고, 겨울철 동사사고로 숨지는 경우 발생**
-
-기존의 안전 장치 (안전벨·동승보호자) 가 있어도 사고가 반복되는 이유는 결국 *"승하차 시점에 정확한 카운트가 없다"* 는 데 있다고 보고, 이걸 RFID 태그 카운트로 풀어보려 했습니다.
-
----
-
-## 💡 솔루션
-
-![Solution](assets/screenshots/solution_overview.png)
-
-> **"학부모, 선생님, 버스운전사가 수시로 통학 정보를 확인할 수 있는 시스템 구현"**
-
-세 역할 모두에게 *"지금 누가 버스에 있는가"* 와 *"버스가 지금 어디 있는가"* 를 실시간으로 보여주는 것이 핵심. 학부모가 *"내 아이가 안전하게 탔는지 / 내렸는지"* 를 직접 확인할 수 있게 됩니다.
-
----
-
-## 🛠️ 기술 스택
-
-![Tech Stack](assets/architecture/team_and_dev_env.png)
-
-| 영역 | 기술 |
-|---|---|
-| **모바일** | Android Native (Java) · Gradle 8.7 · AGP 8.6.0 · compileSdk 34 · minSdk 24 |
-| **펌웨어** | Arduino C++ · ESP8266 (NodeMCU 핀맵) |
-| **RFID 리더** | MFRC522 (Miguel Balboa 라이브러리) |
-| **백엔드** | Firebase Realtime DB · Firebase Auth |
-| **지도** | Google Maps Android API · Google Play Services Location |
-| **개발 환경** | Android Studio · Arduino IDE · Visual Studio Code |
-
-**주요 의존성** (`src/android/app/build.gradle`):
-- `firebase-database 21.0.0`, `firebase-auth 21.1.0`
-- `play-services-maps 18.0.2`, `play-services-location 21.0.1`
-- `MFRC522`, `FirebaseESP8266` (Mobizt), `ArduinoJson` (펌웨어)
-
----
-
-## 🤔 왜 이렇게 만들었나 — 기술 선택 Q&A
-
-**Q. 왜 RFID 인가?**
-갇힘 사고의 원인을 *"승하차 시점에 정확한 카운트가 없다"* 로 정의했기 때문에, **태그 1회 = 승하차 이벤트 1건** 으로 기록되는 RFID 가 문제를 가장 직접적으로 풉니다. 어린이는 카드를 리더에 대는 동작만 하면 되고, 앱 설치·조작 같은 부담이 없습니다. 참고문헌에는 딥러닝 기반 승하차 인증 연구 ([5]) 도 인용되어 있지만, 본 프로젝트는 태그라는 단순하고 확실한 이산 이벤트 방식을 택했습니다.
-
-**Q. 왜 운전자·선생님·학부모 3역할 구조인가?**
-솔루션 정의 자체가 *"학부모, 선생님, 버스운전사가 수시로 통학 정보를 확인"* 이었고, 세 역할이 필요로 하는 정보가 다르기 때문입니다 — 운전자는 운행 시작·탑승 인원, 선생님은 탑승/하차 카운트와 운행 종료 판단, 학부모는 자녀 탑승 상태와 버스 위치. 그래서 `MainActivity` 에서 3-role 로 분기해 역할별 로그인·화면을 분리했습니다.
-
-**Q. 왜 Firebase Realtime DB 인가?**
-태그 한 번이 운전자·선생님·학부모 세 화면에 동시에 반영되어야 하는 멀티 디바이스 실시간 문제라서, 리스너 구독형 동기화를 제공하는 Realtime DB 가 맞았습니다. ESP8266 이 `FirebaseESP8266` 라이브러리로 서버 없이 `/tag` 에 직접 쓰는 구조라, 별도 백엔드 서버 구축 없이 3-tier 가 완성됩니다. 직전 학기 [MedQueue](https://github.com/MoriochoRadio/MedQueue) 에서 익힌 실시간 동기화 패턴의 재사용이기도 합니다.
-
-**Q. 왜 Google Maps 인가?**
-학부모의 요구가 *"아이가 탔는가"* 뿐 아니라 *"버스가 지금 어디 있는가"* 였기 때문입니다. `/DriverLocation` 의 위도·경도를 `ParentsMapActivity` 의 지도 위에 그대로 얹는 구성으로, Android 네이티브와 통합이 쉬운 Google Maps Android API + Play Services Location 을 사용했습니다.
-
-**Q. 왜 ESP8266 인가?**
-WiFi 가 내장된 보드라 RFID 리더 (MFRC522, SPI 연결) 와 클라우드 업로드를 보드 하나로 해결할 수 있고, `FirebaseESP8266` 라이브러리로 중간 서버 없이 Firebase 에 직접 쓸 수 있기 때문입니다.
-
----
-
-## 🏗️ 시스템 설계
-
-본 프로젝트의 차별 포인트는 **하드웨어 + 모바일 + 클라우드의 3-tier 풀스택** 입니다. RFID 리더부터 부모 화면까지의 전체 흐름:
-
-```
-┌──────────────┐         ┌─────────────────┐         ┌─────────────────────┐
-│  RFID 카드   │ ─SPI─▶ │  ESP8266 +      │ ─HTTP─▶│  Firebase           │
-│  (학생)      │         │  MFRC522 RFID   │         │  Realtime DB        │
-└──────────────┘         │  + WiFi         │         │                     │
-                          └─────────────────┘         │  /tag/{uid}/        │
-                                                       │   {boarding}        │
-┌──────────────┐         ┌─────────────────┐         │  /DriverLocation/   │
-│  버스 GPS    │ ───────▶│  Android        │ ─SDK─▶ │   {latitude,        │
-│  (실시간)    │         │  MapActivity    │         │    longitude}       │
-└──────────────┘         │  (운전자 화면)  │         └──────────┬──────────┘
-                          └─────────────────┘                    │
-                                                                 │ subscribe
-                                          ┌──────────────────────┼────────┐
-                                          ▼                      ▼        ▼
-                                  ┌──────────────┐    ┌──────────────┐  ┌──────────────┐
-                                  │ Operation    │    │ Parents      │  │ ParentsMap   │
-                                  │ StartActivity│    │ Activity     │  │ Activity     │
-                                  │ (선생님)     │    │ (학부모)     │  │ (학부모)     │
-                                  │ 탑승·하차   │    │ 자녀 탑승    │  │ 버스 위치    │
-                                  │ 카운트       │    │ 상태         │  │ 지도         │
-                                  └──────────────┘    └──────────────┘  └──────────────┘
-```
-
-### System Structure
-![System Structure](assets/architecture/system_structure.png)
-
-### System Architecture
-![System Architecture](assets/architecture/system_architecture.png)
-
-### Flow Chart
-![Flow Chart](assets/architecture/flow_chart.png)
-
----
-
-## ✨ 주요 기능
-
-### 사용 시나리오 (4 step)
-
-![Scenario Overview](assets/screenshots/scenario_overview.png)
-
-1. **운전자가 운행 전, 탑승자의 수를 확인하고 운행 시작을 누른다**
-2. **아이가 승차 시 태그를 찍는다** → 운전자와 선생님 화면에서 인원수 카운트 ↑
-3. **학부모는 자신의 화면에서 아이의 현재 위치를 확인한다**
-4. **아이가 하차 시 태그를 찍고 탑승인원이 0이 되면 선생님이 운행을 종료한다**
-
-### UI — 3 Role 분기
-
-| | |
-|---|---|
-| **메인 ↔ 로그인 (3 role 진입점)** | **운전자 화면 ↔ 선생님 화면** |
-| ![UI 1](assets/screenshots/ui_main_and_login.png) | ![UI 2](assets/screenshots/ui_driver_and_teacher.png) |
-
-### 시연 영상
-
-<video src="assets/videos/software_demo.mp4" poster="assets/videos/software_demo_poster.png" controls width="800"></video>
-
-> 위 영상이 보이지 않으면 [`assets/videos/software_demo.mp4`](assets/videos/software_demo.mp4) 직접 재생 (23 MB, 1:28).
-
-추가 시연: [`software_execution.mov`](assets/videos/software_execution.mov) (3.8 MB, 0:48 — 모바일 세로 화면 녹화)
-
----
-
-## 👤 본인 기여 (KimTaeKyoung · ENG)
-
-팀 프로젝트이므로 본인이 직접 담당·작성한 부분과 공동 작업한 부분을 명확히 구분합니다.
-
-### 1) Android 백엔드 로직 메인 담당
-
-다음 10 개 .java 파일의 **동작 로직 (이벤트 핸들러 · 상태 전이 · Firebase 호출 · 입력 검증)** 을 본인이 메인으로 담당했습니다:
-
-```
-src/android/app/src/main/java/com/example/project01/
-├── MainActivity.java              (3-role 분기 진입점)
-├── activity_driver_login.java
-├── activity_driver_join.java
-├── activity_driver_main.java
-├── activity_teacher_login.java
-├── activity_teacher_join.java
-├── activity_parent_login.java
-├── activity_parent_join.java
-├── OperationStartActivity.java    (선생님 화면 — 탑승/하차 카운트)
-└── ParentsActivity.java           (학부모 화면 — 자녀 상태)
-```
-
-**공동 담당** (팀과 함께 작업): 모든 layout XML, `MapActivity.java` / `ParentsMapActivity.java` (지도), Firebase 초기 연동 설정.
-
-### 2) 학기 중 키워 간 화면
-
-본 레포의 `docs/_archive/iterations/` 폴더에는 4주 동안의 5 단계 코드 스냅샷이 보존되어 있습니다. 본인이 처음 뼈대에서 키워 간 화면:
-
-| 파일 | p00 (초기) | p01 → p04 (성장) |
+| 문제 | 지금은 | 이 프로젝트는 |
 |---|---|---|
-| OperationStartActivity.java | 1477 B (stub) | 3836 → 5685 B |
-| ParentsActivity.java | 969 B (stub) | 4844 → 5447 B (5배 성장) |
+| **남은&nbsp;아이** | 내리기 전 차 안 확인을 사람이 놓치면 그대로 운행이 끝남 | 운행 종료 때 탑승자가 남아 있으면 확인 창을 띄움 |
+| **승하차&nbsp;인원** | 누가 타고 내렸는지 정확히 세는 장치가 없음 | 카드를 찍을 때마다 탑승 · 하차를 기록하고 인원을 셈 |
+| **학부모** | 아이가 탔는지, 버스가 어디쯤인지 알기 어려움 | 학부모 화면에서 아이의 탑승 여부와 버스 위치를 확인 |
 
-> 시계열 진화 매트릭스 13 파일 × 5 스냅샷 전체는 [`docs/_archive/iterations/README.md`](docs/_archive/iterations/README.md) 참조.
+## 2. 무엇을 하나
 
-### 3) 한국어 도메인 주석으로 푼 백엔드 로직
+첫 화면에서 역할을 고르면, 운전자 · 선생님 · 학부모가 각자에게 필요한 정보를 봅니다.
 
-본인이 메인 담당한 파일들에는 한국어 주석이 풍부합니다 (`OperationStartActivity.java` 만 20 개). 도메인 의미를 직접 풀어 쓴 흔적:
+<img src="docs/readme/flow.png" width="100%" alt="앱 화면 다섯 장. 1 역할 고르기(학부모, 교사, 운전자). 2 운전자: 탑승 인원 6명과 운행 시작 버튼. 3 선생님: 탑승 1, 하차 5와 운행 종료 버튼. 4 학부모: 내 아이 미탑승 표시. 5 학부모: 지도 위 버스 위치">
 
-```java
-// MainActivity.java — 3 role 분기
-// 부모님
-// 선생님
-// 운전자
-
-// OperationStartActivity.java:70-91 — Firebase 실시간 동기화
-tagRef.addValueEventListener(new ValueEventListener() {
-    @Override
-    public void onDataChange(DataSnapshot dataSnapshot) {
-        // 탑승자와 하차자 수 초기화
-        boardingCount = 0;
-        alightingCount = 0;
-        for (DataSnapshot tagSnapshot : dataSnapshot.getChildren()) {
-            Boolean boarding = tagSnapshot.child("boarding").getValue(Boolean.class);
-            if (boarding != null && boarding) {
-                boardingCount++;      // 탑승한 학생
-            } else if (boarding != null && !boarding) {
-                alightingCount++;     // 하차한 학생
-            }
-        }
-        // UI에 갱신된 값 반영
-        boardingCountTextView.setText(String.valueOf(boardingCount));
-        alightingCountTextView.setText(String.valueOf(alightingCount));
-    }
-});
-```
-
-```java
-// OperationStartActivity.java:104-105 — 도메인 안전 메시지를 다이얼로그에 직접 박음
-setTitle("운행 종료")
-    .setMessage("탑승자가 남아있습니다.\n다시 한 번 확인해주세요");
-```
-
-```java
-// ParentsActivity.java — 자녀 정보를 한국어 UI 로 직접 노출
-childNameTextView.setText(sname + " 어린이");
-boardingStatusTextView.setText(boarding ? "탑승" : "미탑승");
-```
-
----
-
-## 📅 프로젝트 일정
-
-![Gantt Chart](assets/architecture/gantt_chart.png)
-
-4주 일정 간트차트. 선배 프로젝트를 분석해 4주 안에 **하드웨어 (RFID + ESP8266) + 모바일 (Android 3-role) + 클라우드 (Firebase + Maps)** 의 3-tier 시스템을 다시 만들었습니다.
-
----
-
-## 🎯 기대 효과
-
-![Expected Effects](assets/screenshots/expected_effects.png)
-
-- **안전성**: 학부모가 자녀의 위치 정보를 파악해 안정성을 확보할 수 있다.
-- **사고 예방**: 아이의 승하차 및 탑승 현황을 확인해 아이 혼자 남겨지는 사고를 예방할 수 있다.
-
----
-
-## 📂 자료실
-
-| 자료 | 경로 | 비고 |
-|---|---|---|
-| 🎤 최종 발표 자료 | [`docs/presentation_final_redacted.pptx`](docs/presentation_final_redacted.pptx) | 26 슬라이드 (팀원·교수 이름 마스킹) |
-| 🎬 시연 영상 (메인) | [`assets/videos/software_demo.mp4`](assets/videos/software_demo.mp4) | 1:28 / 1920×1080 |
-| 🎬 시연 영상 (실행) | [`assets/videos/software_execution.mov`](assets/videos/software_execution.mov) | 0:48 / 세로 화면 녹화 |
-| 📦 시계열 코드 스냅샷 | [`docs/_archive/iterations/`](docs/_archive/iterations/) | project00~03 (4 스냅샷) + README |
-| 🔌 펌웨어 가이드 | [`src/firmware/README.md`](src/firmware/README.md) | ESP8266 핀맵 + 라이브러리 설치 |
-
-> 📌 본인을 제외한 팀원 3명·교수 2명의 이름은 발표 자료 본문 / 메타에서 `◯◯◯` 으로 마스킹되었습니다. 팀원의 PC 계정명도 `iterations/` 압축본 안에서 제거되었으며, 누가 어느 PC를 썼는지는 `iterations/README.md` 에 `<PC_X>` / *역할 단위*로만 기록되어 있습니다.
-
----
-
-## 📚 참고 자료 (발표 시 인용)
-
-본 프로젝트가 인용한 자료들:
-
-| # | 출처 |
+| 쓰는 사람 | 할 수 있는 일 |
 |---|---|
-| [1] | (2021-1) 설계 및 프로젝트 심화 I 6조 *스마트한 승하차 관리 및 원아 일지 시스템* (선행 캡스톤) |
-| [2] | 이다온, *안전벨·동승보호자 있었는데… 3세 아이 통학버스에 한 시간 갇혀*, 대전일보, 2022.08.11 |
-| [3] | 강민수, *잇따른 통학버스 갇힘사고, 왜 자꾸 반복되나요?*, 아주경제, 2018.07.22 |
-| [4] | 송욱, *폭염 속 버스에서 어린아이 또 숨져 — 반복되는 갇힘 사고, 해결책은 없나?*, SBS뉴스, 2018.07.20 |
-| [5] | 문형진, *딥러닝 기반의 사용자 인증을 활용한 어린이 버스에서 안전한 승차 및 하차 시스템 설계*, 융합정보논문지, 2020 |
-| [6] | 이승재 외 7인, *어린이 운송 차량의 안전사고 방지 방안에 관한 연구*, 한국산학기술학회 추계 학술발표논문집, 2023 |
+| **운전자** | 탑승 인원 확인 → 운행 시작 (휴대폰 위치를 지도에 올림) |
+| **선생님** | 탑승 · 하차 수를 실시간으로 보고, 아무도 남지 않았을 때 운행 종료 |
+| **학부모** | 가입할 때 등록한 아이 카드로 탑승 여부 확인, 지도에서 버스 위치 확인 |
 
----
+## 3. 어떻게 만들었나
 
-## ✍️ 회고
+RFID 리더를 단 ESP8266 보드가 카드 상태를 Firebase에 바로 쓰고, 세 역할의 앱 화면이 그 값을 받아 보여 줍니다. 그중 내가 맡은 부분은 아래와 같습니다.
 
-어린이 통학버스 갇힘 사고라는 실제 안전 문제를, *"RFID 태그로 승하차를 정확히 추적하면 풀 수 있을까"* 라는 가설로 풀어보았습니다.
+```mermaid
+flowchart LR
+    C[RFID 카드] --> B[ESP8266 + RFID 리더<br/>탑승 ↔ 하차 바꿔 기록]
+    B --> DB[(Firebase<br/>실시간 DB)]
+    G[운전자 휴대폰 위치] --> DB
+    L[세 역할 로그인 · 가입<br/>메인 화면] --> DB
+    DB --> T[선생님 화면<br/>승하차 집계<br/>남은 아이 확인 창]
+    DB --> P[학부모 화면<br/>내 아이 탑승 여부]
+    DB --> M[학부모 지도<br/>버스 위치]
+    classDef mine fill:#FFFFFF,stroke:#C8322B,stroke-width:3px,color:#C8322B
+    classDef shared fill:#FFFFFF,stroke:#C8322B,stroke-width:2px,stroke-dasharray:5 3,color:#2B3038
+    classDef plain fill:#FFFFFF,stroke:#9AA0A8,stroke-width:1px,color:#2B3038
+    class L,T,P mine
+    class G,M,DB shared
+    class C,B plain
+```
 
-4주 동안 팀 4 명이 5 PC 를 돌아가며 빌드한 흔적이 [`docs/_archive/iterations/`](docs/_archive/iterations/) 의 시계열 archive 에 그대로 남아 있습니다. 팀원들은 각자의 PC 에서 같은 코드 베이스를 빌드했고, 그 흔적이 5 단계 스냅샷의 `local.properties` 에 박혀 있었습니다 (현재는 보안 정리되어 본인 외 팀원 PC 는 `<PC_X>` 형태의 매핑 정보로만 보존).
+<p align="center"><sub>빨간 굵은 테두리 = 내가 맡은 부분 · 빨간 점선 = 팀원과 함께 한 부분 · 회색 = 팀원이 맡은 부분</sub></p>
 
-본인은 그 중 **Android 백엔드 로직** — 부모 / 선생님 / 운전자 3 역할의 로그인·메인·운영 시작 화면을 메인 담당했고, UI 와 지도, Firebase 연동은 팀과 함께 만들었습니다.
+**내가 한 일**
 
-[`MedQueue`](https://github.com/MoriochoRadio/MedQueue) (2024-1 학기, *환자 대기 모니터링*) 에서 익힌 Firebase 실시간 동기화 패턴이 본 프로젝트의 *"태그 → 카운트 → 부모 알림"* 흐름의 기반이 되었습니다. 학습 단계에서는 [`study-windows-programming/022_FireBase`](https://github.com/MoriochoRadio/study-windows-programming) 에서 학생 정보 CRUD 만 만져봤던 것이, MedQueue 에서 *"실시간 환자 대기열"* 로 확장되었고, SchoolbusRFID 에서 *"실시간 어린이 안전 모니터링"* 으로 한 번 더 확장된 흐름입니다.
+- **세 역할 로그인 · 가입 · 메인** — 첫 화면에서 고른 역할에 따라 운전자 · 선생님 · 학부모의 로그인 · 가입 화면으로 나누고, 입력한 정보를 Firebase에 저장하고 확인하는 동작을 짰습니다.
+- **승하차 실시간 집계** — 선생님 화면이 Firebase의 카드 값을 지켜보다가, 바뀔 때마다 탑승 · 하차 수를 처음부터 다시 세도록 만들었습니다.
+- **남은 아이 확인 창** — 운행 종료를 누를 때 탑승이 0이 아니면 "탑승자가 남아있습니다. 다시 한 번 확인해주세요" 창을 띄웁니다.
+- **학부모 화면** — 가입 때 등록한 아이 카드 번호로 그 카드의 탑승 · 미탑승을 실시간으로 보여 줍니다.
 
-또한 본 프로젝트가 본인이 처음으로 손에 잡아본 **하드웨어 (ESP8266 + MFRC522) + 모바일 (Android 3-role) + 클라우드 (Firebase Realtime DB + Maps) 의 3-tier 풀스택** 이었습니다. 그 경험은 이후 [`ElderCaringApp`](https://github.com/MoriochoRadio/ElderCaringApp) 의 *"노인 케어 모니터링"* 으로 케어 도메인이 확장되었고, [`seed-project`](https://github.com/MoriochoRadio/seed-project) 캡스톤의 팀 협업 기초가 되었습니다.
+화면 배치, 지도 화면 2개, Firebase 초기 설정은 팀원과 함께 만들었습니다.
 
----
+<img src="docs/readme/count.png" width="100%" alt="왼쪽은 선생님 화면 두 장. 탑승 5, 하차 1이던 화면이 카드 태그 한 번 뒤 탑승 4, 하차 2로 바뀐다(시연 영상). 오른쪽은 세 단계. 1 아이가 카드를 찍으면 보드가 그 카드의 탑승과 하차를 바꿔 Firebase에 기록(팀원 펌웨어). 2 선생님 화면이 Firebase 값이 바뀔 때마다 탑승과 하차 수를 처음부터 다시 셈(내가 맡음). 3 운행 종료 때 탑승이 0이 아니면 탑승자가 남아있다는 확인 창(내가 맡음)">
 
-## 🗂️ 관련 레포
+<p align="center"><sub>승하차 집계 — 카드를 한 번 찍자 선생님 화면의 숫자가 바로 바뀝니다.</sub></p>
 
-### 본 프로젝트가 가능했던 기반 학습
-- [`study-java`](https://github.com/MoriochoRadio/study-java) — Android Java 의 OOP / 이벤트 핸들러 / 익명 클래스
-- [`study-windows-programming`](https://github.com/MoriochoRadio/study-windows-programming) — Firebase Realtime DB 첫 학습 (`022_FireBase` 챕터)
+<table>
+<tr><th width="70" align="left">상황</th><td>선배 팀이 만든 승하차 관리 시스템을 분석해, 4주 안에 하드웨어와 앱까지 다시 만들어야 했습니다.</td></tr>
+<tr><th align="left">한 일</th><td>세 역할로 나뉜 화면 흐름과 Firebase에 쌓이는 값의 구조를 먼저 읽고, 그중 로그인 · 가입과 선생님 · 학부모 화면의 동작을 맡아 만들었습니다.</td></tr>
+<tr><th align="left">결과</th><td>카드를 찍으면 <b>선생님 화면의 탑승 · 하차 수가 바로 바뀌는 것</b>을 시연 영상으로 남겼습니다.</td></tr>
+</table>
 
-### 같은 헬스케어·케어 도메인의 형제 프로젝트
-- [`MedQueue`](https://github.com/MoriochoRadio/MedQueue) — *환자 대기 모니터링* (Xamarin.Forms · 2024-1)
-- [`ElderCaringApp`](https://github.com/MoriochoRadio/ElderCaringApp) — *노인 케어 모니터링*
+## 4. 결과와 한계
 
-### 그 이후로 이어진 의료 + AI 프로젝트
-- [`AI_Lung_1`](https://github.com/MoriochoRadio/AI_Lung_1) — 폐 의료 영상 AI
-- [`sperm-ai`](https://github.com/MoriochoRadio/sperm-ai) — AI 정자 운동성 분석
-- [`seed-project`](https://github.com/MoriochoRadio/seed-project) — 캡스톤 (현재 진행 중)
+| 항목 | 결과 |
+|---|---|
+| 앱 | 세 역할의 로그인 · 가입 · 메인 · 지도 화면까지 **Android 앱으로 완성** |
+| 실시간 집계 | 카드를 찍으면 선생님 화면의 **탑승 · 하차 수가 바로 바뀜** |
+| 남은 아이 | 운행 종료 때 **탑승자가 남아 있으면 확인 창** |
+| 하드웨어 | ESP8266 보드와 RFID 리더로 카드를 읽어 Firebase에 기록 |
+| 기록 | 시연 영상 2개 (1분 28초 · 48초) · 발표 자료 26장 · 4주 동안의 코드 스냅샷 4개 |
 
----
+> [!WARNING]
+> **한계** — 카드의 탑승 · 하차 상태를 보드 메모리에만 두어, 보드 전원이 꺼지면 사라집니다. 남은 아이 확인 창도 선생님이 운행 종료를 눌러야만 뜹니다. 버스 위치는 버스에 단 장치가 아니라 운전자 휴대폰의 위치입니다.
 
-## License
+## 5. 리뷰
 
-[`LICENSE.md`](LICENSE.md) 참조. 본 레포는 학부 팀 프로젝트의 학습 결과물을 포트폴리오 목적으로 공개한 것이며, 상업적 이용은 팀 합의가 필요합니다.
+기존 결과물을 분석해 다시 만들고 하드웨어와 연결해 보며, **남이 만든 시스템을 읽고 이해하는 법**을 익혔습니다.
 
----
+**다시 한다면** 카드 상태를 보드가 아니라 Firebase에 두고, 탑승자가 남은 채로 운행이 끝나면 누르지 않아도 알림이 가도록 만들겠습니다.
 
-*Author: [MoriochoRadio](https://github.com/MoriochoRadio) (KimTaeKyoung) · 건양대학교 의료IT공학과*
+## 코드와 실행
+
+| 위치 | 내용 |
+|---|---|
+| [`src/android/`](src/android/) | Android 앱 (Java) — 선생님 화면은 `OperationStartActivity.java`, 학부모 화면은 `ParentsActivity.java` |
+| [`src/firmware/`](src/firmware/) | ESP8266 펌웨어 (Arduino) — 최종본은 `RFIDv.0.3.0.ino` |
+| [`docs/_archive/iterations/`](docs/_archive/iterations/) | 4주 동안의 Android 코드 스냅샷 4개 |
+
+2024년 9월 발표 시점의 코드이고, Firebase · Google Maps 키와 Wi-Fi 정보는 자리표시자로 바꿔 두었습니다. 실행하려면 본인 Firebase 프로젝트와 Maps 키, 보드 · RFID 리더가 필요하며, 보드 연결은 [펌웨어 안내](src/firmware/README.md)에 있습니다. 지금 환경에서 빌드되는지는 확인하지 못했습니다.
+
+## 더 보기
+
+| 문서 | 내용 |
+|---|---|
+| [프로젝트&nbsp;기록&nbsp;전체](docs/프로젝트_기록.md) | 이전 README 전체 (문제 분석 · 기술 선택 Q&A · 시스템 구조 · 일정 · 참고 자료) |
+| [시연&nbsp;영상](assets/videos/software_demo.mp4) · [실행&nbsp;화면](assets/videos/software_execution.mov) | 1분 28초 · 48초 |
+| [발표&nbsp;자료](docs/presentation_final_redacted.pptx) | 26장 |
+
+## 팀
+
+| 역할 | 맡은 일 |
+|---|---|
+| **ENG 김태경** | **세 역할 로그인 · 가입 · 메인, 승하차 실시간 집계, 남은 아이 확인 창, 학부모 화면** |
+| 팀원 3명 (PM · 제작 · ENG) | 프로젝트 관리, ESP8266 보드 · RFID 펌웨어 |
+| 함께 | 화면 배치, 지도 화면 2개 (운전자 위치 · 버스 위치), Firebase 초기 설정 |

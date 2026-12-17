@@ -1,341 +1,140 @@
-# SchoolbusRFID — Location-Based Child Drop-off Tagging Application
+<img src="docs/readme/banner_en.png" width="100%" alt="SchoolbusRFID — school bus drop-off check app. Live boarding count, left-behind check, a 3-role app rebuilt in 4 weeks">
 
-🇰🇷 [한국어](README.md) · 🇬🇧 English
+<div align="center">
 
-> An undergraduate team project that tried to solve the problem of children being left behind in school buses with a system that *"tracks boarding and alighting precisely with RFID tags and shares commute information in real time with parents, teachers, and the driver."* Carried out by a 4-person team in the 2024 Fall course *"Design and Project Fundamentals II"* (reverse-engineering final presentation) in the Department of Medical IT Engineering — my first attempt at a **hardware + mobile + cloud 3-tier full stack**.
+![Java](https://img.shields.io/badge/Java-007396?logo=openjdk&logoColor=white) ![Android](https://img.shields.io/badge/Android-34A853?logo=android&logoColor=white) ![ESP8266](https://img.shields.io/badge/ESP8266_·_RFID-00979D?logo=arduino&logoColor=white) ![Firebase](https://img.shields.io/badge/Firebase-Realtime_DB-DD2C00?logo=firebase&logoColor=white) ![Google Maps](https://img.shields.io/badge/Google_Maps-4285F4?logo=googlemaps&logoColor=white)
 
-![Status](https://img.shields.io/badge/status-preserved-blue) ![Year](https://img.shields.io/badge/year-2024--2-blue) ![Platform](https://img.shields.io/badge/platform-Android%20%2B%20ESP8266-success) ![Stack](https://img.shields.io/badge/Android%20Native-Java-orange) ![Backend](https://img.shields.io/badge/Firebase-Realtime%20DB%20%2B%20Maps-yellow) ![Hardware](https://img.shields.io/badge/RFID-MFRC522-red)
+[한국어](README.md) | **English**
 
----
+</div>
 
-## ⚠ About the Build Status
+> [!IMPORTANT]
+> An undergraduate course team assignment. The task was to analyze a senior team's work and rebuild it within 4 weeks; this repository keeps the code as it was at the September 2024 presentation.
 
-This repository **preserves the code exactly as it was at the September 2024 demo**. Unlike [MedQueue](https://github.com/MoriochoRadio/MedQueue) (no longer buildable due to the end of Xamarin support), SchoolbusRFID was written on an up-to-date 2024 stack (Gradle 8.7, AGP 8.6.0, compileSdk 34, Firebase 21.x) and was buildable at the time of writing.
+## At a glance
 
-However, future buildability may change for the following reasons:
-- Firebase dependencies recommend migration to 22+
-- Google Play Services / Android SDK deprecation policies
-- The point at which `compileSdk 34` is no longer current
+<table>
+<tr><th width="130" align="left">Intent</th><td>Check school bus boarding with RFID tags so that no child is left on the bus</td></tr>
+<tr><th align="left">Period · Team</th><td>Aug 26 – Sep 24, 2024 (4 weeks) · team of 4 · Konyang University, Dept. of Medical IT Engineering, Design and Project Basics II</td></tr>
+<tr><th align="left">Stack</th><td>Java (Android) · ESP8266 · RFID reader (MFRC522) · Firebase Realtime Database · Google Maps</td></tr>
+<tr><th align="left">My role</th><td><b>ENG — Android app logic (log-in · sign-up · main for the 3 roles) · live boarding count · left-behind check when the trip ends</b></td></tr>
+<tr><th align="left">Key results</th><td>Completed, in 4 weeks, an app where <b>the on · off counts on the teacher screen change as soon as a card is tapped</b>, recorded in a demo video<br>When the trip ends, <b>a dialog appears if riders remain</b></td></tr>
+</table>
 
-All secrets in the code (Firebase Auth Secret, WiFi credentials, Google Maps API key, `google-services.json`) have been replaced with masked dummies, and the original credentials have been revoked and invalidated from the Firebase console. To build it yourself, you need to fill in `google-services.json.example` in [`src/android/`](src/android/), the Maps key placeholder in `AndroidManifest.xml`, and the WiFi/Firebase placeholders in `src/firmware/*.ino` with values for your own environment.
+<p align="center">
+<a href="#1-why-we-built-it">Why we built it</a> ·
+<a href="#2-what-it-does">What it does</a> ·
+<a href="#3-how-we-built-it">How we built it</a> ·
+<a href="#4-results-and-limits">Results and limits</a> ·
+<a href="#5-review">Review</a> ·
+<a href="#code-and-running-it">Code and running it</a>
+</p>
 
----
+## 1. Why we built it
 
-## 📚 Project Context
+Even on school buses with an escort on board, children keep getting locked inside (Daejeon Ilbo, Aug 11, 2022). For children, who are sensitive to body temperature, even a short time is dangerous.
 
-| Item | Details |
-|---|---|
-| **Period** | First 4 weeks of the 2024 Fall semester (2024-08-26 – 09-24, presented 09-24) · a reverse-engineering assignment that rebuilt a senior team's project |
-| **Affiliation** | Dept. of Medical IT Engineering, Konyang University |
-| **Course** | Design and Project Fundamentals II (reverse-engineering final presentation) |
-| **Advisors** | Professors ◯◯◯ · ◯◯◯ |
-| **Team** | Team 2 (4 members) — PM ◯◯◯ · Fabrication ◯◯◯ · ENG **Kim TaeKyoung (me)** · ENG ◯◯◯ |
-| **My (KimTaeKyoung) role** | **ENG — main owner of the Android app's backend logic** + presentation slide support |
-| **My lead area** | Backend (behavior) logic of `MainActivity` / `activity_driver_*` / `activity_teacher_*` / `activity_parent_*` / `OperationStartActivity` / `ParentsActivity` |
-| **Shared work** | UI / layout XML / `MapActivity` / `ParentsMapActivity` / Firebase integration |
-
----
-
-## ❓ Problem Definition
-
-> *"There was a safety bell and an accompanying guardian, and yet… a 3-year-old was trapped in a school bus for an hour"*
-> — Daejeon Ilbo, 2022.08.11
-
-![Problem](assets/screenshots/problem_news.png)
-
-School-bus entrapment accidents recur every year. Quoting the problem analysis from our presentation slides:
-
-![Problem - Why](assets/screenshots/problem_why.png)
-
-1. **Managed under a variety of laws, yet accidents keep recurring due to a lax system**
-2. **Entrapment, dangerous even for adults, is even more dangerous for children who are sensitive to body temperature**
-3. **Deaths occur from oxygen shortage inside the bus, suffocation in summer, and hypothermia in winter**
-
-Even with existing safety devices (safety bells, accompanying guardians), accidents keep happening. We concluded the root cause is that *"there is no accurate count at the moment of boarding and alighting,"* and tried to solve that with RFID tag counting.
-
----
-
-## 💡 Solution
-
-![Solution](assets/screenshots/solution_overview.png)
-
-> **"Implement a system where parents, teachers, and the bus driver can check commute information at any time"**
-
-The core is showing all three roles, in real time, *"who is on the bus right now"* and *"where the bus is right now."* Parents can directly confirm *"whether my child boarded / got off safely."*
-
----
-
-## 🛠️ Tech Stack
-
-![Tech Stack](assets/architecture/team_and_dev_env.png)
-
-| Area | Technology |
-|---|---|
-| **Mobile** | Android Native (Java) · Gradle 8.7 · AGP 8.6.0 · compileSdk 34 · minSdk 24 |
-| **Firmware** | Arduino C++ · ESP8266 (NodeMCU pinmap) |
-| **RFID reader** | MFRC522 (Miguel Balboa library) |
-| **Backend** | Firebase Realtime DB · Firebase Auth |
-| **Maps** | Google Maps Android API · Google Play Services Location |
-| **Dev environment** | Android Studio · Arduino IDE · Visual Studio Code |
-
-**Key dependencies** (`src/android/app/build.gradle`):
-- `firebase-database 21.0.0`, `firebase-auth 21.1.0`
-- `play-services-maps 18.0.2`, `play-services-location 21.0.1`
-- `MFRC522`, `FirebaseESP8266` (Mobizt), `ArduinoJson` (firmware)
-
----
-
-## 🤔 Why We Built It This Way — Technology Choice Q&A
-
-**Q. Why RFID?**
-Because we defined the cause of entrapment accidents as *"no accurate count at the moment of boarding and alighting,"* RFID — where **one tag = one boarding/alighting event** — solves the problem most directly. A child only has to touch a card to the reader; there is no burden like installing or operating an app. The references also cite research on deep-learning-based boarding authentication ([5]), but this project chose the simple and reliable discrete-event approach of tagging.
-
-**Q. Why the driver / teacher / parent 3-role structure?**
-The solution definition itself was *"parents, teachers, and the bus driver check commute information at any time,"* and the three roles need different information — the driver needs trip start and passenger count, the teacher needs boarding/alighting counts and the decision to end the trip, and parents need their child's boarding status and the bus location. So `MainActivity` branches into 3 roles, separating login and screens per role.
-
-**Q. Why Firebase Realtime DB?**
-A single tag has to be reflected simultaneously on the driver's, teacher's, and parents' screens — a multi-device real-time problem — so the Realtime DB with its listener-subscription synchronization was the right fit. Since the ESP8266 writes directly to `/tag` via the `FirebaseESP8266` library without a server, the 3-tier is complete without building a separate backend server. It is also a reuse of the real-time synchronization pattern learned in [MedQueue](https://github.com/MoriochoRadio/MedQueue) the previous semester.
-
-**Q. Why Google Maps?**
-Because the parents' need was not only *"did my child board"* but also *"where is the bus right now."* The latitude/longitude in `/DriverLocation` is laid directly onto the map in `ParentsMapActivity`, using the Google Maps Android API + Play Services Location, which integrate easily with native Android.
-
-**Q. Why ESP8266?**
-Because it is a board with built-in WiFi, a single board can handle both the RFID reader (MFRC522, connected via SPI) and the cloud upload, and the `FirebaseESP8266` library lets it write directly to Firebase without an intermediate server.
-
----
-
-## 🏗️ System Design
-
-The distinguishing point of this project is the **3-tier full stack of hardware + mobile + cloud**. The full flow from the RFID reader to the parents' screen:
-
-```
-┌──────────────┐         ┌─────────────────┐         ┌─────────────────────┐
-│  RFID card   │ ─SPI─▶ │  ESP8266 +      │ ─HTTP─▶│  Firebase           │
-│  (student)   │         │  MFRC522 RFID   │         │  Realtime DB        │
-└──────────────┘         │  + WiFi         │         │                     │
-                          └─────────────────┘         │  /tag/{uid}/        │
-                                                       │   {boarding}        │
-┌──────────────┐         ┌─────────────────┐         │  /DriverLocation/   │
-│  Bus GPS     │ ───────▶│  Android        │ ─SDK─▶ │   {latitude,        │
-│  (real-time) │         │  MapActivity    │         │    longitude}       │
-└──────────────┘         │  (driver view)  │         └──────────┬──────────┘
-                          └─────────────────┘                    │
-                                                                 │ subscribe
-                                          ┌──────────────────────┼────────┐
-                                          ▼                      ▼        ▼
-                                  ┌──────────────┐    ┌──────────────┐  ┌──────────────┐
-                                  │ Operation    │    │ Parents      │  │ ParentsMap   │
-                                  │ StartActivity│    │ Activity     │  │ Activity     │
-                                  │ (teacher)    │    │ (parents)    │  │ (parents)    │
-                                  │ boarding/    │    │ child        │  │ bus location │
-                                  │ alighting    │    │ boarding     │  │ map          │
-                                  │ counts       │    │ status       │  │              │
-                                  └──────────────┘    └──────────────┘  └──────────────┘
-```
-
-### System Structure
-![System Structure](assets/architecture/system_structure.png)
-
-### System Architecture
-![System Architecture](assets/architecture/system_architecture.png)
-
-### Flow Chart
-![Flow Chart](assets/architecture/flow_chart.png)
-
----
-
-## ✨ Key Features
-
-### Usage scenario (4 steps)
-
-![Scenario Overview](assets/screenshots/scenario_overview.png)
-
-1. **Before departure, the driver checks the number of passengers and presses trip start**
-2. **A child tags their card when boarding** → the headcount increments on the driver's and teacher's screens
-3. **Parents check their child's current location on their own screen**
-4. **A child tags when alighting; when the passenger count reaches 0, the teacher ends the trip**
-
-### UI — 3-role branching
-
-| | |
-|---|---|
-| **Main ↔ Login (entry point for 3 roles)** | **Driver screen ↔ Teacher screen** |
-| ![UI 1](assets/screenshots/ui_main_and_login.png) | ![UI 2](assets/screenshots/ui_driver_and_teacher.png) |
-
-### Demo video
-
-<video src="assets/videos/software_demo.mp4" poster="assets/videos/software_demo_poster.png" controls width="800"></video>
-
-> If the video above does not display, play [`assets/videos/software_demo.mp4`](assets/videos/software_demo.mp4) directly (23 MB, 1:28).
-
-Additional demo: [`software_execution.mov`](assets/videos/software_execution.mov) (3.8 MB, 0:48 — portrait mobile screen recording)
-
----
-
-## 👤 My Contribution (KimTaeKyoung · ENG)
-
-Since this was a team project, I clearly separate the parts I owned and wrote myself from the parts we worked on together.
-
-### 1) Main owner of the Android backend logic
-
-I was the main owner of the **behavior logic (event handlers · state transitions · Firebase calls · input validation)** of the following 10 .java files:
-
-```
-src/android/app/src/main/java/com/example/project01/
-├── MainActivity.java              (3-role branching entry point)
-├── activity_driver_login.java
-├── activity_driver_join.java
-├── activity_driver_main.java
-├── activity_teacher_login.java
-├── activity_teacher_join.java
-├── activity_parent_login.java
-├── activity_parent_join.java
-├── OperationStartActivity.java    (teacher screen — boarding/alighting counts)
-└── ParentsActivity.java           (parents screen — child status)
-```
-
-**Shared work** (done together with the team): all layout XML, `MapActivity.java` / `ParentsMapActivity.java` (maps), initial Firebase integration setup.
-
-### 2) Screens I grew over the semester
-
-The `docs/_archive/iterations/` folder in this repo preserves 5 stages of code snapshots from those 4 weeks. The screens I grew from an initial stub:
-
-| File | p00 (initial) | p01 → p04 (growth) |
+| Problem | Today | This project |
 |---|---|---|
-| OperationStartActivity.java | 1477 B (stub) | 3836 → 5685 B |
-| ParentsActivity.java | 969 B (stub) | 4844 → 5447 B (5× growth) |
+| **Left&nbsp;behind** | If a person misses the check of the bus before leaving, the trip simply ends | A dialog appears at trip end if riders remain |
+| **Rider&nbsp;count** | Nothing counts exactly who got on and off | Each card tap records on · off and counts riders |
+| **Parents** | Hard to know whether the child got on and where the bus is | The parent screen shows the child's boarding status and the bus location |
 
-> For the full time-series evolution matrix of 13 files × 5 snapshots, see [`docs/_archive/iterations/README.md`](docs/_archive/iterations/README.md).
+## 2. What it does
 
-### 3) Backend logic worked out through Korean domain comments
+After choosing a role on the first screen, the driver, teacher and parent each see what they need.
 
-The files I owned are rich in Korean comments (`OperationStartActivity.java` alone has 20). Traces of spelling out the domain meaning in my own words (comments translated to English below):
+<img src="docs/readme/flow_en.png" width="100%" alt="Five app screens. 1 Pick a role (parent, teacher, driver). 2 Driver: 6 riders and a start-trip button. 3 Teacher: on 1, off 5 and an end-trip button. 4 Parent: my child shown as not on board. 5 Parent: the bus location on a map">
 
-```java
-// MainActivity.java — 3-role branching
-// Parent
-// Teacher
-// Driver
-
-// OperationStartActivity.java:70-91 — Firebase real-time sync
-tagRef.addValueEventListener(new ValueEventListener() {
-    @Override
-    public void onDataChange(DataSnapshot dataSnapshot) {
-        // Reset the boarding and alighting counts
-        boardingCount = 0;
-        alightingCount = 0;
-        for (DataSnapshot tagSnapshot : dataSnapshot.getChildren()) {
-            Boolean boarding = tagSnapshot.child("boarding").getValue(Boolean.class);
-            if (boarding != null && boarding) {
-                boardingCount++;      // student who boarded
-            } else if (boarding != null && !boarding) {
-                alightingCount++;     // student who alighted
-            }
-        }
-        // Reflect the updated values in the UI
-        boardingCountTextView.setText(String.valueOf(boardingCount));
-        alightingCountTextView.setText(String.valueOf(alightingCount));
-    }
-});
-```
-
-```java
-// OperationStartActivity.java:104-105 — the domain safety message embedded directly in the dialog
-// (translation: title "End trip", message "Passengers still remain.\nPlease check once more")
-setTitle("운행 종료")
-    .setMessage("탑승자가 남아있습니다.\n다시 한 번 확인해주세요");
-```
-
-```java
-// ParentsActivity.java — child info exposed directly in the Korean UI
-// (translation: "<name> (child)" and boarding status "boarded" / "not boarded")
-childNameTextView.setText(sname + " 어린이");
-boardingStatusTextView.setText(boarding ? "탑승" : "미탑승");
-```
-
----
-
-## 📅 Project Schedule
-
-![Gantt Chart](assets/architecture/gantt_chart.png)
-
-Gantt chart for the 4 weeks. Analyzing a senior team's project, within 4 weeks we rebuilt the 3-tier system of **hardware (RFID + ESP8266) + mobile (Android 3-role) + cloud (Firebase + Maps)**.
-
----
-
-## 🎯 Expected Effects
-
-![Expected Effects](assets/screenshots/expected_effects.png)
-
-- **Safety**: parents can track their child's location information, securing peace of mind.
-- **Accident prevention**: by checking children's boarding/alighting and occupancy status, accidents where a child is left alone can be prevented.
-
----
-
-## 📂 Archive
-
-| Material | Path | Notes |
-|---|---|---|
-| 🎤 Final presentation | [`docs/presentation_final_redacted.pptx`](docs/presentation_final_redacted.pptx) | 26 slides (teammate and professor names masked) |
-| 🎬 Demo video (main) | [`assets/videos/software_demo.mp4`](assets/videos/software_demo.mp4) | 1:28 / 1920×1080 |
-| 🎬 Demo video (execution) | [`assets/videos/software_execution.mov`](assets/videos/software_execution.mov) | 0:48 / portrait screen recording |
-| 📦 Time-series code snapshots | [`docs/_archive/iterations/`](docs/_archive/iterations/) | project00~03 (4 snapshots) + README |
-| 🔌 Firmware guide | [`src/firmware/README.md`](src/firmware/README.md) | ESP8266 pinmap + library installation |
-
-> 📌 The names of the 3 teammates and 2 professors other than me have been masked as `◯◯◯` in the body and metadata of the presentation materials. Teammates' PC account names have also been removed from the `iterations/` archives; who used which PC is recorded only as `<PC_X>` / *by role* in `iterations/README.md`.
-
----
-
-## 📚 References (cited in the presentation)
-
-Materials cited by this project:
-
-| # | Source |
+| User | What they can do |
 |---|---|
-| [1] | (2021-1) Advanced Design and Project I, Team 6, *Smart boarding/alighting management and childcare journal system* (preceding capstone) |
-| [2] | Lee Da-on, *There was a safety bell and an accompanying guardian, and yet… a 3-year-old was trapped in a school bus for an hour*, Daejeon Ilbo, 2022.08.11 |
-| [3] | Kang Min-su, *Repeated school-bus entrapment accidents — why do they keep happening?*, Aju Business Daily, 2018.07.22 |
-| [4] | Song Wook, *Another young child dies in a bus in a heat wave — recurring entrapment accidents, is there no solution?*, SBS News, 2018.07.20 |
-| [5] | Moon Hyung-jin, *Design of a safe boarding and alighting system for children's buses using deep-learning-based user authentication*, Journal of Convergence for Information Technology, 2020 |
-| [6] | Lee Seung-jae et al. (8 authors), *A study on preventing safety accidents in children's transport vehicles*, Proceedings of the KAIS Fall Conference, 2023 |
+| **Driver** | Check the number of riders → start the trip (the phone's location goes on the map) |
+| **Teacher** | See on · off counts in real time and end the trip when no one remains |
+| **Parent** | See whether the child is on board, using the card registered at sign-up, and see the bus on a map |
 
----
+## 3. How we built it
 
-## ✍️ Retrospective
+An ESP8266 board with an RFID reader writes card status straight to Firebase, and the app screens for the 3 roles receive and show that value. My part is shown below.
 
-We took the real safety problem of children trapped in school buses and explored the hypothesis: *"can it be solved by tracking boarding and alighting precisely with RFID tags?"*
+```mermaid
+flowchart LR
+    C[RFID card] --> B[ESP8266 + RFID reader<br/>flips on ↔ off and records]
+    B --> DB[(Firebase<br/>Realtime DB)]
+    G[Driver phone location] --> DB
+    L[Log-in · sign-up for 3 roles<br/>main screens] --> DB
+    DB --> T[Teacher screen<br/>boarding count<br/>left-behind check]
+    DB --> P[Parent screen<br/>my child on board?]
+    DB --> M[Parent map<br/>bus location]
+    classDef mine fill:#FFFFFF,stroke:#C8322B,stroke-width:3px,color:#C8322B
+    classDef shared fill:#FFFFFF,stroke:#C8322B,stroke-width:2px,stroke-dasharray:5 3,color:#2B3038
+    classDef plain fill:#FFFFFF,stroke:#9AA0A8,stroke-width:1px,color:#2B3038
+    class L,T,P mine
+    class G,M,DB shared
+    class C,B plain
+```
 
-The traces of our 4-person team building across 5 PCs over those 4 weeks remain intact in the time-series archive at [`docs/_archive/iterations/`](docs/_archive/iterations/). Teammates each built the same codebase on their own PCs, and those traces were embedded in the `local.properties` of the 5 snapshot stages (now sanitized for security — teammates' PCs other than mine are preserved only as `<PC_X>` mapping information).
+<p align="center"><sub>Thick red border = my part · dashed red = shared with teammates · gray = teammates' parts</sub></p>
 
-Within that, I was the main owner of the **Android backend logic** — the login, main, and trip-start screens for the three roles of parent / teacher / driver — while the UI, maps, and Firebase integration were built together with the team.
+**What I did**
 
-The Firebase real-time synchronization pattern learned in [`MedQueue`](https://github.com/MoriochoRadio/MedQueue) (2024 Spring semester, *patient queue monitoring*) became the foundation of this project's *"tag → count → parent notification"* flow. At the learning stage I had only touched student-info CRUD in [`study-windows-programming/022_FireBase`](https://github.com/MoriochoRadio/study-windows-programming); that expanded into a *"real-time patient queue"* in MedQueue, and expanded once more into *"real-time child safety monitoring"* in SchoolbusRFID.
+- **Log-in · sign-up · main for the 3 roles** — Split the flow into the driver, teacher and parent log-in · sign-up screens by the role chosen on the first screen, and wrote the logic that saves and checks the entered details in Firebase.
+- **Live boarding count** — Made the teacher screen watch the card values in Firebase and recount on · off from zero whenever they change.
+- **Left-behind check** — When the end-trip button is pressed and "on" is not 0, a dialog says riders remain and asks to check again.
+- **Parent screen** — Shows, in real time, whether the card registered at sign-up is on or off the bus.
 
-This project was also my first hands-on experience with a **3-tier full stack of hardware (ESP8266 + MFRC522) + mobile (Android 3-role) + cloud (Firebase Realtime DB + Maps)**. That experience later expanded the care domain into [`ElderCaringApp`](https://github.com/MoriochoRadio/ElderCaringApp)'s *"elder care monitoring"* and became the foundation for team collaboration in the [`seed-project`](https://github.com/MoriochoRadio/seed-project) capstone.
+The screen layouts, the 2 map screens and the initial Firebase setup were built together with teammates.
 
----
+<img src="docs/readme/count_en.png" width="100%" alt="Left: two teacher screens. The screen showing on 5, off 1 changes to on 4, off 2 after one card tap (demo video). Right: three steps. 1 A child taps the card and the board flips that card between on and off and writes it to Firebase (teammate firmware). 2 The teacher screen recounts on and off from zero whenever the Firebase value changes (my part). 3 At trip end, if on is not 0, a dialog says riders remain (my part)">
 
-## 🗂️ Related Repositories
+<p align="center"><sub>Boarding count — one card tap and the numbers on the teacher screen change at once.</sub></p>
 
-### The foundational learning that made this project possible
-- [`study-java`](https://github.com/MoriochoRadio/study-java) — OOP / event handlers / anonymous classes in Android Java
-- [`study-windows-programming`](https://github.com/MoriochoRadio/study-windows-programming) — first exposure to Firebase Realtime DB (`022_FireBase` chapter)
+<table>
+<tr><th width="90" align="left">Situation</th><td>We had to analyze a boarding management system built by a senior team and rebuild it, hardware and app, within 4 weeks.</td></tr>
+<tr><th align="left">Action</th><td>I first read the screen flow split into 3 roles and the structure of the values stored in Firebase, then took on and built the log-in · sign-up logic and the teacher · parent screens.</td></tr>
+<tr><th align="left">Result</th><td>We recorded in a demo video that <b>the on · off counts on the teacher screen change as soon as a card is tapped</b>.</td></tr>
+</table>
 
-### Sibling projects in the same healthcare/care domain
-- [`MedQueue`](https://github.com/MoriochoRadio/MedQueue) — *patient queue monitoring* (Xamarin.Forms · 2024-1)
-- [`ElderCaringApp`](https://github.com/MoriochoRadio/ElderCaringApp) — *elder care monitoring*
+## 4. Results and limits
 
-### The medical + AI projects that followed
-- [`AI_Lung_1`](https://github.com/MoriochoRadio/AI_Lung_1) — lung medical imaging AI
-- [`sperm-ai`](https://github.com/MoriochoRadio/sperm-ai) — AI sperm motility analysis
-- [`seed-project`](https://github.com/MoriochoRadio/seed-project) — capstone (in progress)
+| Item | Result |
+|---|---|
+| App | **Completed as an Android app**, from log-in · sign-up · main to the map screens for the 3 roles |
+| Live count | Tapping a card **changes the on · off counts on the teacher screen at once** |
+| Left behind | At trip end, **a dialog appears if riders remain** |
+| Hardware | An ESP8266 board and RFID reader read the card and record it in Firebase |
+| Records | 2 demo videos (1 min 28 s · 48 s) · 26 presentation slides · 4 code snapshots from the 4 weeks |
 
----
+> [!WARNING]
+> **Limits** — Each card's on · off state is kept only in the board's memory, so it is lost when the board is powered off. The left-behind dialog also appears only when the teacher presses end trip. The bus location is the driver's phone location, not a device mounted on the bus.
 
-## License
+## 5. Review
 
-See [`LICENSE.md`](LICENSE.md). This repository publishes the learning outcomes of an undergraduate team project for portfolio purposes; commercial use requires team agreement.
+By analyzing and rebuilding existing work and connecting it to hardware, I learned **how to read and understand a system someone else built**.
 
----
+**If I did it again**, I would keep card status in Firebase instead of the board, and send an alert automatically if a trip ends with riders still on board.
 
-*Author: [MoriochoRadio](https://github.com/MoriochoRadio) (KimTaeKyoung) · Dept. of Medical IT Engineering, Konyang University*
+## Code and running it
+
+| Location | Contents |
+|---|---|
+| [`src/android/`](src/android/) | Android app (Java) — the teacher screen is `OperationStartActivity.java`, the parent screen `ParentsActivity.java` |
+| [`src/firmware/`](src/firmware/) | ESP8266 firmware (Arduino) — the final version is `RFIDv.0.3.0.ino` |
+| [`docs/_archive/iterations/`](docs/_archive/iterations/) | 4 Android code snapshots from the 4 weeks |
+
+This is the code as of the September 2024 presentation, with the Firebase · Google Maps keys and Wi-Fi details replaced by placeholders. Running it needs your own Firebase project and Maps key plus the board · RFID reader; the wiring is in the [firmware guide](src/firmware/README.md). I have not checked whether it builds in a current environment.
+
+## More
+
+| Document | Contents |
+|---|---|
+| [Full&nbsp;project&nbsp;notes](docs/project-notes.en.md) | The entire previous README (problem analysis · technology Q&A · system structure · schedule · references) |
+| [Demo&nbsp;video](assets/videos/software_demo.mp4) · [App&nbsp;recording](assets/videos/software_execution.mov) | 1 min 28 s · 48 s |
+| [Slides](docs/presentation_final_redacted.pptx) | 26 slides (in Korean) |
+
+## Team
+
+| Role | Work |
+|---|---|
+| **ENG Taekyoung Kim** | **Log-in · sign-up · main for the 3 roles, live boarding count, left-behind check, parent screen** |
+| 3 teammates (PM · build · ENG) | Project management, ESP8266 board · RFID firmware |
+| Together | Screen layouts, 2 map screens (driver location · bus location), initial Firebase setup |
