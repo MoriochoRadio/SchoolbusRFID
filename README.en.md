@@ -77,7 +77,7 @@ flowchart LR
 
 **What I did**
 
-- **Log-in · sign-up · main for the 3 roles** — Split the flow into the driver, teacher and parent log-in · sign-up screens by the role chosen on the first screen, and wrote the logic that saves and checks the entered details in Firebase.
+- **Log-in · sign-up · main for the 3 roles** — Split the flow into the driver, teacher and parent log-in · sign-up screens by the role chosen on the first screen, and wrote the logic behind them. Sign-up details are saved to Firebase for all 3 roles; only the parent log-in checks the ID and password.
 - **Live boarding count** — Made the teacher screen watch the card values in Firebase and recount on · off from zero whenever they change.
 - **Left-behind check** — When the end-trip button is pressed and "on" is not 0, a dialog says riders remain and asks to check again.
 - **Parent screen** — Shows, in real time, whether the card registered at sign-up is on or off the bus.
