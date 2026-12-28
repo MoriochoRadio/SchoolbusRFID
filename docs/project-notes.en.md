@@ -76,7 +76,7 @@ The core is showing all three roles, in real time, *"who is on the bus right now
 | **Mobile** | Android Native (Java) · Gradle 8.7 · AGP 8.6.0 · compileSdk 34 · minSdk 24 |
 | **Firmware** | Arduino C++ · ESP8266 (NodeMCU pinmap) |
 | **RFID reader** | MFRC522 (Miguel Balboa library) |
-| **Backend** | Firebase Realtime DB · Firebase Auth |
+| **Backend** | Firebase Realtime DB (`firebase-auth` is only a listed dependency; the app code does not use it) |
 | **Maps** | Google Maps Android API · Google Play Services Location |
 | **Dev environment** | Android Studio · Arduino IDE · Visual Studio Code |
 
@@ -118,7 +118,7 @@ The distinguishing point of this project is the **3-tier full stack of hardware 
                           └─────────────────┘         │  /tag/{uid}/        │
                                                        │   {boarding}        │
 ┌──────────────┐         ┌─────────────────┐         │  /DriverLocation/   │
-│  Bus GPS     │ ───────▶│  Android        │ ─SDK─▶ │   {latitude,        │
+│ Driver phone │ ───────▶│  Android        │ ─SDK─▶ │   {latitude,        │
 │  (real-time) │         │  MapActivity    │         │    longitude}       │
 └──────────────┘         │  (driver view)  │         └──────────┬──────────┘
                           └─────────────────┘                    │
@@ -153,7 +153,7 @@ The distinguishing point of this project is the **3-tier full stack of hardware 
 ![Scenario Overview](../assets/screenshots/scenario_overview.png)
 
 1. **Before departure, the driver checks the number of passengers and presses trip start**
-2. **A child tags their card when boarding** → the headcount increments on the driver's and teacher's screens
+2. **A child tags their card when boarding** → the headcount increments on the teacher's screen (the driver's screen only reads its count field; no code updates it)
 3. **Parents check their child's current location on their own screen**
 4. **A child tags when alighting; when the passenger count reaches 0, the teacher ends the trip**
 
